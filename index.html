@@ -612,7 +612,7 @@ function oLay(mode){
   if(kalan<1){ toast('Bitirmek için elinde atacak bir taş kalmalı'); return; }
   if(!O.opened[0]){
     const eksik= mode==='seri' ? info.pts<101 && kalan>1 && 'Açmak için 101 puan gerekli, perlerin '+info.pts+' puan.' : valid.length<5 && 'Çift açmak için en az 5 çift gerekli, sende '+valid.length+' çift var.';
-    if(eksik){ if(!O.ceza || ST.okAyar.uyari) toast(eksik); else { oCeza(0,101,'yanlış açtı'); toast(eksik+' Yanlış açma: 101 ceza'); oRender(); } return; }
+    if(eksik){ toast(eksik); return; }   // açılamıyorsa yalnız nedenini söyler, ceza yok (kullanıcı kuralı)
     if(mode==='seri') O.openPts[0]=info.pts;
     O.opened[0]=mode; O.acTur=0;
   }
@@ -1121,7 +1121,7 @@ $('#o-help').onclick=()=>modal(`<h3>Okey 101 — nasıl oynanır?</h3><ul>
 <h3>El içi cezalar</h3><ul>
 <li><b>İşler taş atmak</b> (yerdeki bir pere uyan taş): kimse almazsa <b>101</b>, yandaki alırsa taşın sayısı × 10. Elini açmamış olsan da geçerlidir; bitiren son taşta ceza yoktur.</li>
 <li><b>Okey atmak:</b> kimse almazsa 101, yandaki alırsa sayısı × 10.</li>
-<li><b>Yere koyduğun okeyi rakibin alması:</b> 101.</li><li><b>Yanlış açma:</b> 101.</li><li><b>Yandan taş alıp açamadan geri bırakma:</b> 101.</li>
+<li><b>Yere koyduğun okeyi rakibin alması:</b> 101.</li><li><b>Yandan taş alıp açamadan geri bırakma:</b> 101.</li>
 <li><b>Açtığın hâlde elinde okey kalması:</b> 101. <b>Çift açıp elinde 100’den fazla kalması:</b> 101.</li></ul>
 <p>Oyun sonunda <b>en az</b> puanı olan kazanır. Cezaları ve ceza öncesi uyarıyı “Yeni Oyun” ekranından açıp kapatabilirsin.</p>
 <p class="oalt"><b>Masada:</b> boş yeri tutup sürükleyerek masayı çevir, fare tekerleğiyle yakınlaş. Sağındaki çaya tıklarsan içersin, çereze tıklarsan yersin.</p>`,[['Tamam',null,true]]);
