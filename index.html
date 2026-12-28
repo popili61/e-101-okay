@@ -514,11 +514,13 @@ function oSummary(){
 }
 
 /* ---- bilgisayar oyuncuları ---- */
+const oCiftOlur=p=>O.opened[p]==='cift' || (O.opened[p]==='seri' && O.opened.includes('cift'));   // seri açan, yerde biri çift açmışsa çift de indirebilir
 function oAiWants(p,t){
   const h=oHand(p), op=O.opened[p];
   if(op){
     if(h.length>1 && O.melds.some(m=>oUyar(m,t,p))) return true;
-    if(op==='seri') return oFindBest(h.concat(t)).melds.some(m=>m.includes(t) && h.length+1-m.length>=1);
+    if(op==='seri' && oFindBest(h.concat(t)).melds.some(m=>m.includes(t) && h.length+1-m.length>=1)) return true;
+    if(!oCiftOlur(p)) return false;
     return h.length>2 && h.some(x=>!oWild(x) && !oWild(t) && oIsPair(x,t));
   }
   const b=oFindBest(h.concat(t));
@@ -539,7 +541,7 @@ function oAiMeld(p){
   if(!O.opened[p]) return;
   for(let ch=true;ch;){ ch=false;
     if(O.opened[p]==='seri'){ for(const m of oFindBest(oHand(p)).melds) if(oHand(p).length-m.length>=1){ lay(m,'seri'); ch=true; } }
-    else for(const m of oFindPairs(oHand(p))) if(oHand(p).length-2>=1 && !m.some(oWild)){ lay(m,'cift'); ch=true; }
+    if(oCiftOlur(p)) for(const m of oFindPairs(oHand(p))) if(oHand(p).length-2>=1 && !m.some(oWild)){ lay(m,'cift'); ch=true; }
     for(const t of oHand(p).filter(t=>!oWild(t))){                 // yerdeki okeyi al ya da taşı işle
       if(!oHand(p).includes(t)) continue; let m=O.melds.find(m=>oOkeyYeri(m,t,p)>=0); if(!m && oHand(p).length>1) m=O.melds.find(m=>oCanAdd(m,t));
       if(m){ oIsle(p,m,t); ch=true; } }
@@ -606,7 +608,7 @@ function oHumanBack(){
 }
 function oLay(mode){
   if(!oMine() || O.phase!=='play'){ toast('Önce taş çekmelisin'); return; }
-  if(O.opened[0] && O.opened[0]!==mode){ toast(O.opened[0]==='seri' ? 'Seri açtın; çift indiremezsin' : 'Çift açtın; seri indiremezsin'); return; }
+  if(O.opened[0] && O.opened[0]!==mode && !(mode==='cift' && oCiftOlur(0))){ toast(O.opened[0]==='seri' ? 'Seri açtın; çift indirmek için yerde çift açılmış olmalı' : 'Çift açtın; seri indiremezsin'); return; }
   const info=oRackInfo(), valid = mode==='seri' ? info.good : info.pg, kalan=oHand(0).length-valid.reduce((a,g)=>a+g.length,0);
   if(!valid.length){ toast(mode==='seri' ? 'Istakada dizili geçerli per yok' : 'Istakada yan yana dizili çift yok'); return; }
   if(kalan<1){ toast('Bitirmek için elinde atacak bir taş kalmalı'); return; }
@@ -633,7 +635,7 @@ function oHumanAdd(t,mi){
 }
 function oIsleTek(t){ if(!oIsleHazir()) return; let i=O.melds.findIndex(m=>oOkeyYeri(m,t)>=0); if(i<0) i=O.melds.findIndex(m=>oCanAdd(m,t)); if(i<0) toast('Bu taş yerdeki hiçbir pere uymuyor'); else oHumanAdd(t,i); }
 function oIslenecek(){ // ıstakada per ya da çift kurmamış, yere uyan taşlar
-  const i=oRackInfo(), dolu=new Set((O.opened[0]==='cift'?i.pg:i.good).flat().map(x=>x.t)); return oHand(0).filter(t=>!oWild(t) && !dolu.has(t) && O.melds.some(m=>oUyar(m,t,0))); }
+  const i=oRackInfo(), dolu=new Set((O.opened[0]==='cift' ? i.pg : i.good.concat(oCiftOlur(0) ? i.pg.filter(g=>!g.some(x=>oWild(x.t))) : [])).flat().map(x=>x.t)); return oHand(0).filter(t=>!oWild(t) && !dolu.has(t) && O.melds.some(m=>oUyar(m,t,0))); }
 function oIsleHepsi(){
   if(!oIsleHazir()) return; let n=0, ok=0;
   for(let l;(l=oIslenecek()).length;){ let bir=false; for(const t of l){ if(!oHand(0).includes(t)) continue; let m=O.melds.find(m=>oOkeyYeri(m,t)>=0); if(!m && oHand(0).length>1) m=O.melds.find(m=>oCanAdd(m,t)); if(m){ if(oIsle(0,m,t)==='okey') ok++; n++; bir=true; } } if(!bir) break; }
@@ -985,8 +987,8 @@ function oRender(){
   msg+=' &nbsp;·&nbsp; Puanın <b>'+O.scores[0]+'</b>'+(oCezaTop(0)&&!fin?' <b class="kc">+'+oCezaTop(0)+' ceza</b>':'')+(O.esli?' · Takım <b>'+oSira()[0]+'</b>':'')+' &nbsp;·&nbsp; '+(O.opened[0] ? (O.opened[0]==='seri'?'Seri açtın':'Çift açtın')+(can0&&oIslenecek().length?' — yere uyan taşın var':'') : 'Per <b>'+info.pts+'</b>/101 &nbsp;·&nbsp; Çift <b>'+info.pairs+'</b>/5');
   $('#o-info').innerHTML=msg;
   const can=mine && O.phase==='play', bo=$('#o-b-open'), bp=$('#o-b-openp');
-  if(!O.opened[0]){ bo.textContent='Seri Aç'; bo.classList.toggle('pri',info.pts>=101); bp.classList.toggle('pri',info.pairs>=5); bo.disabled=!can || !info.pts || (!O.ceza && info.pts<101); bp.style.display=''; bp.disabled=!can || !info.pairs || (!O.ceza && info.pairs<5); }
-  else { bo.classList.add('pri'); bo.textContent=O.opened[0]==='seri'?'Per İndir':'Çift İndir'; bo.disabled=!can || !(O.opened[0]==='seri'?info.good.length:info.pg.length); bp.style.display='none'; }
+  if(!O.opened[0]){ bo.textContent='Seri Aç'; bo.classList.toggle('pri',info.pts>=101); bp.classList.toggle('pri',info.pairs>=5); bo.disabled=!can || !info.pts || (!O.ceza && info.pts<101); bp.textContent='Çift Aç'; bp.style.display=''; bp.disabled=!can || !info.pairs || (!O.ceza && info.pairs<5); }
+  else { bo.classList.add('pri'); bo.textContent=O.opened[0]==='seri'?'Per İndir':'Çift İndir'; bo.disabled=!can || !(O.opened[0]==='seri'?info.good.length:info.pg.length); bp.style.display=O.opened[0]==='seri' && oCiftOlur(0) ? '' : 'none'; bp.textContent='Çift İndir'; bp.classList.add('pri'); bp.disabled=!can || !info.pg.length; }
   const bk=$('#o-b-back'); bk.style.display = (mine && O.snap && O.rack.includes(O.mustUse)) ? '' : 'none'; bk.textContent='Aldığım Taşı Geri Bırak'+(O.ceza && O.snap && !O.snap.opened?' (101 ceza)':'');
   const bi=$('#o-b-isle'); bi.style.display=O.opened[0]?'':'none'; const ni=O.opened[0]?oIslenecek().length:0; bi.disabled=!can||!ni; bi.textContent='Taş İşle'+(ni?' ('+ni+')':'');
   $('#o-status').innerHTML=Math.min(O.round+1,O.rounds)+'. el / '+O.rounds+' &nbsp;·&nbsp; Okey: <span style="--tw:24px;display:inline-block;vertical-align:middle">'+oTileEl({c:O.ok.c,n:O.ok.n,fj:false}).outerHTML+'</span>';
@@ -1111,6 +1113,7 @@ $('#o-help').onclick=()=>modal(`<h3>Okey 101 — nasıl oynanır?</h3><ul>
 <li><b>Sıran gelince:</b> ortadan bir taş çek, taşlarını diz, sonunda bir taşı “buraya at” yerine sürükle. Senden önceki oyuncunun attığı taşı, ancak o elde yerde kullanacaksan alabilirsin.</li>
 <li><b>Per:</b> aynı renkten ardışık en az 3 taş (12‑13‑1 olmaz) ya da aynı sayıdan farklı renklerde 3–4 taş. Istakada perleri aralarında <b>boşluk bırakarak</b> diz; geçerli perlerin altı yeşil, çiftlerin altı mavi çizgili olur.</li>
 <li><b>El açma:</b> perlerin toplamı en az <b>101</b> ise <b>Seri Aç</b>; ya da en az <b>5 çift</b> ile <b>Çift Aç</b>. Elini tek seferde bitiriyorsan 101 aranmaz.</li>
+<li><b>Seri açanın çift indirmesi:</b> yerde herhangi bir oyuncu çift açmışsa, seri açan da ıstakada yan yana dizdiği çiftleri <b>Çift İndir</b> ile indirebilir; 5 çift aranmaz. Çift açan yeni seri indiremez.</li>
 <li><b>İşleme:</b> elini açtıktan sonra (çift açsan da) taşını yerdeki uyan pere sürükle ya da taşa <b>çift tıkla</b>. <b>İşle</b> düğmesi uyan bütün taşları işler. Sürüklerken taşın gideceği yer parlar ve üstünde yazar.</li>
 <li><b>Yerdeki okeyi alma:</b> elini açtıysan, okeyin yerine geçtiği taşı onun üstüne bırak; okey eline gelir. Aynı sayılı perde eksik renklerin <b>hepsi</b> sende olmalı: 10‑10‑okey için kalan iki 10’u birden koyarsın, tek 10 yalnızca işlenir. Okeyi oraya koyan rakip 101 ceza yer.</li>
 <li><b>Eşli oyun:</b> karşındaki oyuncu eşindir. Eşlerin puanları toplanır; biri bitirince eşine 0 yazılır.</li></ul>
