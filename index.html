@@ -205,7 +205,7 @@ html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlig
 
 <script>
 'use strict';
-window.MOB=true; const MASA='masa-c82cf71c.js', MASA_BOY=15793567;
+window.MOB=true; const MASA='masa-655d4a22.js', MASA_BOY=16359067;
 /* ============================================================
    ORTAK
    ============================================================ */
@@ -968,12 +968,12 @@ function insanKur({fiz,tex,S}){
   const G=U3; G.kisi=[]; G.kol=[]; const D=M3V.kisi, std=o=>new T3.MeshStandardMaterial(o), V2=(a,b)=>new T3.Vector2(a,b);
   // ten: ışık derinin altına biraz geçer, gölge sınırı kızarır
   const isikli=T3.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 sW=vec3(.24,.11,.07); vec3 irradiance=clamp((dot(geometryNormal,directLight.direction)+sW)/((1.+sW)*(1.+sW)),0.,1.)*directLight.color;');
-  const tenM=n=>{ const m=fiz({map:tex('k'+n+'_ten',true),normalMap:tex('k'+n+'_tenn'),normalScale:V2([0,.32,.32,.20][n],[0,.32,.32,.20][n]),roughness:.53,envMapIntensity:.85,sheen:.25,sheenRoughness:.45,sheenColor:new T3.Color(.5,.22,.14)});
+  const tenM=n=>{ const m=fiz({map:tex('k'+n+'_ten',true),normalMap:tex('k'+n+'_tenn'),normalScale:V2([0,.20,.20,.09][n],[0,.20,.20,.09][n]),roughness:.53,envMapIntensity:.85,sheen:.25,sheenRoughness:.45,sheenColor:new T3.Color(.5,.22,.14)});
     m.onBeforeCompile=s=>{ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 oP;').replace('#include <begin_vertex>','#include <begin_vertex>\noP=position;');
       s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',isikli).replace('#include <common>',`#include <common>\nvarying vec3 oP; ${GN2}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=.86+.30*n(oP.xy*46.+oP.z*31.);'); }; m.customProgramCacheKey=()=>'ten2'; return m; };
   const kum=(n,renk)=>{ const m=fiz({map:tex('k'+n+'_ceket',true),normalMap:tex('k_ceketn'),normalScale:V2(.7,.7),roughness:.82,sheen:.22,sheenRoughness:.55,sheenColor:new T3.Color(.16,.15,.14),envMapIntensity:.75,side:T3.DoubleSide}); if(renk) m.color.set(renk);
     m.onBeforeCompile=s=>{ s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\n${GN2}`).replace('#include <map_fragment>','#include <map_fragment>\n{ vec2 q=vMapUv*vec2(1500.); float d=sin(q.x+q.y)*sin(q.x-q.y); float w=length(fwidth(q)); diffuseColor.rgb*=1.+(.05*d)*(1.-smoothstep(.6,2.2,w)); diffuseColor.rgb*=.90+.2*n(vMapUv*34.); }'); }; m.customProgramCacheKey=()=>'kumas2'; return m; };
-  for(const m of []) m; const goz=fiz({map:tex('k_goz',true),roughness:.30,clearcoat:1,clearcoatRoughness:.10,envMapIntensity:.5,alphaTest:.5,color:new T3.Color(.86,.82,.78)}), dis=std({map:tex('k_dis',true),roughness:.3}), ayk=std({map:tex('k_ayak',true),roughness:.55}), kil=(k,c)=>std({map:tex(k,true),transparent:true,depthWrite:false,roughness:.8,color:c||0xffffff,side:T3.DoubleSide});
+  for(const m of []) m; const goz=fiz({map:tex('k_goz',true),roughness:.30,clearcoat:1,clearcoatRoughness:.10,envMapIntensity:.6,alphaTest:.5,color:new T3.Color(.92,.89,.86),emissive:new T3.Color(1,1,1),emissiveMap:tex('k_goz',true),emissiveIntensity:.16}), dis=std({map:tex('k_dis',true),roughness:.3}), ayk=std({map:tex('k_ayak',true),roughness:.55}), kil=(k,c)=>std({map:tex(k,true),transparent:true,depthWrite:false,roughness:.8,color:c||0xffffff,side:T3.DoubleSide});
   const kir=kil('k_kirpik'), R=[]; for(let i=0;i<4;i++) R.push(null);
   for(let p=0;p<4;p++){
     const n=p||2, k=D[n-1], K=k.kem, N=K.ad.length, q=G.kisi[p]={p,k,ix:{},H:K.h.map(a=>new T3.Vector3(...a)),T:K.t.map(a=>new T3.Vector3(...a)),R:[],P:[],lean:14*DER,yan:0,bur:0,by:0,bp:0,kirp:0,agiz:0,gul:[0,.40,.42,.30][p],bakT:0,fz:p*1.7};
@@ -1003,9 +1003,9 @@ function insanKur({fiz,tex,S}){
 function telKur(q,k){ // saç ve sakal: her tel ayrı
   const t=k.tel, g=new T3.InstancedBufferGeometry(), a=coz(t.p,Uint16Array), P=new Float32Array(t.n*3), bas=q.H[q.ix.head]; for(let i=0;i<t.n*3;i++) P[i]=k.mn[i%3]+a[i]/65535*(k.mx[i%3]-k.mn[i%3])-bas.getComponent(i%3);
   g.setAttribute('position',new T3.BufferAttribute(new Float32Array([-1,0,0,1,0,0,-.8,.55,0,.8,.55,0,0,1,0]),3)); g.setIndex([0,1,3,0,3,2,2,3,4]); g.setAttribute('kP',new T3.InstancedBufferAttribute(P,3)); g.setAttribute('kD',new T3.InstancedBufferAttribute(coz(t.d,Int16Array),3,true)); g.setAttribute('kR',new T3.InstancedBufferAttribute(coz(t.r,Uint8Array),3,true)); g.instanceCount=t.n;
-  const m=new T3.MeshStandardMaterial({roughness:.62,envMapIntensity:.9,side:T3.DoubleSide}); m.onBeforeCompile=s=>{ s.uniforms.uK={value:t.k}; s.uniforms.uB={value:[0,1.5,.35,1.3][q.p]};
+  const m=new T3.MeshStandardMaterial({roughness:.62,envMapIntensity:.9,side:T3.DoubleSide}); m.onBeforeCompile=s=>{ s.uniforms.uK={value:t.k}; s.uniforms.uB={value:[0,.35,.15,.30][q.p]};
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 kP,kD,kR; uniform float uK,uB; varying vec4 vK;').replace('#include <beginnormal_vertex>','float sk=(1.-smoothstep(.62,.80,kP.y))*smoothstep(.02,.25,kP.z); vec3 objectNormal=normalize(normalize(kP-vec3(0.,.55,.10))+mix(.55,.20,sk)*normalize(kD)+vec3(0.,.55,.25)*sk);')
-      .replace('#include <begin_vertex>',`float y=position.y; vec3 d=kD*.3; vec3 transformed=kP+d*y-vec3(0.,length(d)*.12*y*y,0.); { vec3 w=(modelMatrix*vec4(transformed,1.)).xyz, b=normalize((inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-transformed); float uz=distance(w,cameraPosition); transformed+=normalize(cross(d,b))*position.x*max(.0062*uK,.00034*uz*uK)*(1.-y*.75); } vK=vec4(kR*kR*(1.+uB*sk),y);`);
+      .replace('#include <begin_vertex>',`float y=position.y; vec3 d=kD*.3; vec3 transformed=kP+d*y-vec3(0.,length(d)*.12*y*y,0.); { vec3 w=(modelMatrix*vec4(transformed,1.)).xyz, b=normalize((inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-transformed); float uz=distance(w,cameraPosition); transformed+=normalize(cross(d,b))*position.x*max(.0042*uK,.00030*uz*uK)*(1.-y*.75); } vK=vec4(kR*kR*(1.+uB*sk),y);`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vK;').replace('#include <map_fragment>','diffuseColor.rgb=vK.rgb*(.42+.75*vK.a);').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;'); }; m.customProgramCacheKey=()=>'tel';
   const e=new T3.Mesh(g,m); e.frustumCulled=false; e.receiveShadow=true; q.kem[q.ix.head].add(e); q.tel=e; }
 /* ---- kol işleri: el t0 anında nesneyi tutar, t1'de bırakır; arada nesneyle birlikte gider ---- */
