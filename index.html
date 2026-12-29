@@ -842,7 +842,7 @@ async function u3Yap(){
 const ACI=18.6, BK=u=>MOB?[21+1*u,1.9-4.22*u,.45-1.0*u]:[29.6-7.6*u,2.35-4.67*u,.45-1.0*u], RU=(uz,u)=>uz*(MOB?10.6+2.95*u:13.55);   // yakın ve uzak bakış: yükseklik açısı, baktığı nokta (y,z)
 function u3Boyut(){
   const G=U3; if(!G.hazir) return; const s=$('#o-scene'), W=s.clientWidth, H=s.clientHeight; if(!W||!H) return;
-  G.W=W; G.H=H; G.R.setPixelRatio(Math.min(devicePixelRatio||1,1.75)*(G.kalite||1)); G.R.setSize(W,H,false);
+  G.W=W; G.H=H; { const d=Math.min(devicePixelRatio||1,1.75); G.R.setPixelRatio(Math.min(d,Math.max(d*(G.kalite||1),560/H))); } /* yavaş cihazda bile taşlar okunur kalır */ G.R.setSize(W,H,false);
   const a=W/H, C=G.C; C.aspect=a; C.fov=2*Math.atan(Math.tan(ACI*Math.PI/180)*Math.max(1,1.98/a))*180/Math.PI; C.updateProjectionMatrix();
   const h=Math.min(MOB?720:1080,Math.round(H*G.R.getPixelRatio())), w=Math.round(h*a); G.ry=h/640; G.r1.setSize(w,h); G.r2.setSize(w,h);
   const dw=G.R.domElement.width, dh=G.R.domElement.height; if(G.kop.value) G.kop.value.dispose(); G.kop.value=new T3.FramebufferTexture(dw,dh); G.kop.value.minFilter=G.kop.value.magFilter=T3.LinearFilter; G.kirli=true; u3Kam();
