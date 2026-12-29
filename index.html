@@ -460,7 +460,9 @@ function oDiscard(p,t){
   oTake(p,t); O.disc[p].push(t); oSes('at',p,p?650:0);
   if(p===0){ O.mustUse=null; O.snap=null; }
   if(son){ oEndRound(p,{okey:w,kafa:O.acTur===p && !O.isTur,cift:O.opened[p]==='cift'}); return; }
-  O.acTur=-1; O.isTur=false; O.turn=(p+1)%4; O.phase='draw'; oNext();
+  O.acTur=-1; O.isTur=false;
+  if(!O.stock.length){ oEndRound(-1); return; }                 // ortada taş kalmadı: son taş atılınca el biter, kimse yandan taş almaz
+  O.turn=(p+1)%4; O.phase='draw'; oNext();
 }
 /* bitişler: [ad, bitirenin puanı, açanın elindeki taşların katı, açamayanın cezası, eşi açtıysa açamayanın cezası] */
 function oBitis(b){
@@ -985,7 +987,7 @@ function oRender(){
   let msg; const can0=mine && O.phase==='play';
   if(fin) msg='El bitti';
   else if(O.turn!==0) msg=O.names[O.turn]+' oynuyor…';
-  else if(O.phase==='draw') msg='<b>Sıra sende</b> — '+(O.stock.length?'ortadan taş çek':'taş bitti, ortaya tıkla')+(O.disc[3].length?' ya da soldaki taşı al':'');
+  else if(O.phase==='draw') msg='<b>Sıra sende</b> — '+'ortadan taş çek'+(O.disc[3].length?' ya da soldaki taşı al':'');
   else msg=MOB ? '<b>Sıra sende</b> — bir taş at' : '<b>Sıra sende</b> — diz, sonra bir taşı sağdaki “buraya at”a sürükle';
   msg+=' &nbsp;·&nbsp; Puanın <b>'+O.scores[0]+'</b>'+(oCezaTop(0)&&!fin?' <b class="kc">+'+oCezaTop(0)+' ceza</b>':'')+(O.esli?' · Takım <b>'+oSira()[0]+'</b>':'')+' &nbsp;·&nbsp; '+(O.opened[0] ? (O.opened[0]==='seri'?'Seri açtın':'Çift açtın')+(can0&&oIslenecek().length?' — yere uyan taşın var':'') : 'Per <b>'+info.pts+'</b>/'+oSinir(0,'seri')+' &nbsp;·&nbsp; Çift <b>'+info.pairs+'</b>/'+oSinir(0,'cift'));
   $('#o-info').innerHTML=msg;
@@ -1114,6 +1116,7 @@ $('#o-help').onclick=()=>modal(`<h3>Okey 101 — nasıl oynanır?</h3><ul>
 <li>106 taş: dört renkte 1–13 (ikişer tane) ve 2 sahte okey (kırmızı çiçekli). Herkese 21 taş, başlayana 22 taş verilir.</li>
 <li><b>Gösterge</b> taşının aynı renkteki bir büyüğü <b>okey</b>dir (joker, sarımsı görünür); her taşın yerine geçer. Sahte okey, okey taşının kendi sayısını ve rengini taşır.</li>
 <li><b>Sıran gelince:</b> ortadan bir taş çek, taşlarını diz, sonunda bir taşı “buraya at” yerine sürükle. Senden önceki oyuncunun attığı taşı, ancak o elde yerde kullanacaksan alabilirsin.</li>
+<li><b>Elin sonu:</b> biri elindeki son taşı atarak bitirir. Ortadaki son taşı çeken oyuncu da taşını atınca el biter; ondan sonra yandan taş alınmaz.</li>
 <li><b>Per:</b> aynı renkten ardışık en az 3 taş (12‑13‑1 olmaz) ya da aynı sayıdan farklı renklerde 3–4 taş. Istakada perleri aralarında <b>boşluk bırakarak</b> diz; geçerli perlerin altı yeşil, çiftlerin altı mavi çizgili olur.</li>
 <li><b>El açma:</b> perlerin toplamı en az <b>101</b> ise <b>Seri Aç</b>; ya da en az <b>5 çift</b> ile <b>Çift Aç</b>. Elini tek seferde bitiriyorsan 101 aranmaz.</li>
 <li><b>Rakibi geçme:</b> bir rakip senden önce açtıysa <b>ilk</b> açılışı geçmelisin: 110 ile açtıysa en az 111, 6 çift açtıysa en az 7 çift gerekir. Eşli oyunda eşin açmışsa sınır senin için yine 101 ya da 5 çifttir. Gereken sayı üstte yazar.</li>
