@@ -937,7 +937,7 @@ const OLC=1.0, YER=-8.8, OTUR=-2.92, KN={}, DER=Math.PI/180;
 const yerel=(p,a)=>new T3.Vector3(...a).applyMatrix4(U3.istM[p]);
 const PARMAK=['index','middle','ring','pinky'];
 /* ---- engeller: masa ve ıstakalar (dünya ölçüsünde). Gövde, kol ve parmaklar bunların içine giremez ---- */
-const AY={kx:2.0,ky:-1.62,kz:1.85,ax:2.1,ay:.2,az:1.8,dl:4,f0:0,pt:.11,dx:.25,dz:.96,bk:1,be:.80,bf:.85,bu:.50,br:.30,bt:.62,tol:.03,km:1.5,ki:0,kc:.9,ku:[0,.12,.62,1.25],ls:48,yr:.8};
+const AY={yx:1.0,yy:-.45,yz:.35,kx:2.0,ky:-1.62,kz:1.85,ax:2.1,ay:.2,az:1.8,dl:4,f0:0,pt:.11,dx:.25,dz:.96,bk:1,be:.80,bf:.85,bu:.50,br:.30,bt:.62,tol:.03,km:1.5,ki:0,kc:.9,ku:[0,.12,.62,1.25],ls:48,yr:.8};
 const MSX=7.3, MSZ=4.95, MSC=-.2, MSN=4.2, MSK=-.47, ARA=2.50;
 function masaUzak(x,z){ const a=Math.abs(x/MSX), b=Math.abs((z-MSC)/MSZ), F=Math.pow(a,MSN)+Math.pow(b,MSN); if(F<1e-4) return -MSZ; return (Math.pow(F,1/MSN)-1)/(Math.hypot(Math.pow(a,MSN-1)/MSX,Math.pow(b,MSN-1)/MSZ)*Math.pow(F,1/MSN-1)); }   // kenara uzaklık (+ dışarıda)
 const ISP=[[-.78,0],[-.74,.22],[-.34,1.07],[-.2,1.19],[-.06,1.14],[.56,.24],[.82,.10],[.86,0]];                     // ıstaka + üstündeki taşların kesiti
@@ -1034,8 +1034,8 @@ function kipirda(now){ const G=U3;
     else if(z>.84) continue;                                                                                          // bazen hiçbir şey
     else q.dpT=0; } }
 function bosEl(k,now){ // dinlenen el: bilek masa kenarında, ıstakanın arkasında
-  const s=Math.sin(now*.0004+k.p*2+k.e)*.05; if(k.p===0) return yerel(0,[-k.e*3.2,-5,6.6]); const h=k.ih||[0,0,0,0], o=k.io=k.io||[0,0,0,0]; for(let i=0;i<4;i++) o[i]+=(h[i]-o[i])*.022; return yerel(k.p,[-k.e*AY.kx+s*.4+o[0]*.4,AY.ky,U3.kenar[k.p]+AY.kz+s*.2+o[1]*.4]); }
-const araNokta=k=>yerel(k.p,[-k.e*AY.ax,AY.ay,U3.kenar[k.p]+AY.az]);   // kucaktan masaya çıkarken masa kenarının dışından geçilen nokta
+  const s=Math.sin(now*.0004+k.p*2+k.e)*.05; if(k.p===0) return yerel(0,[-k.e*3.2,-5,6.6]); const h=k.ih||[0,0,0,0], o=k.io=k.io||[0,0,0,0]; for(let i=0;i<4;i++) o[i]+=(h[i]-o[i])*.022; const yn=U3.kisi[k.p].yn||0; return yerel(k.p,[-k.e*(AY.kx+AY.yx*yn)+s*.4+o[0]*.4,AY.ky+AY.yy*yn,U3.kenar[k.p]+AY.kz+AY.yz*yn+s*.2+o[1]*.4]); }   // gövde eğilecekse el önce yana, bacağın dışına açılır
+const araNokta=k=>yerel(k.p,[-k.e*(AY.ax+AY.yx*.5*(U3.kisi[k.p].yn||0)),AY.ay,U3.kenar[k.p]+AY.az]);   // kucaktan masaya çıkarken masa kenarının dışından geçilen nokta
 const agizYer=p=>{ const q=U3.kisi[p], b=q.ix.head; return new T3.Vector3(0,.33,1.42).applyQuaternion(q.R[b]).add(q.P[b]).applyMatrix4(q.g.matrixWorld); }, onYon=p=>new T3.Vector3(0,0,1).applyQuaternion(U3.kisi[p].R[U3.kisi[p].ix.head]).transformDirection(U3.kisi[p].g.matrixWorld);
 const _y=(a,b)=>{ const x=a.clone().normalize(), z=x.clone().cross(b).normalize(), y=z.clone().cross(x); return new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(x,y,z)); }, cev=(a0,b0,a,b)=>_y(a,b).multiply(_y(a0,b0).invert());   // iki yönü iki yöne çeviren dönüş
 const enaz=x=>x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10);   // insan elinin hız eğrisi
@@ -1084,7 +1084,8 @@ function govdeCoz(q,now,dt){
   else { if(!et.length) L=Math.min(bas,tara(0,false)[0]);
     else { for(let ka=0;ka<=AY.km+.01;ka+=.3){ KA=ka; const [l,tm]=tara(ka,true); L=l; if(tm) break; } KA=Math.min(AY.km+.2,KA+(q.kek||0)); }
     q.onL=L; q.onK=KA; q.onE=!!et.length; }
-  q.lean=yak(q.lean,L,L>q.lean?(kl.some(k=>k.tut)?8.5:3.6):4.5); q.kalk=yak(q.kalk,KA,KA>q.kalk?7:3.6); q.bur=yak(q.bur,BU,6); q.yan=yak(q.yan,YA+BU*.10,4);
+  { const ys=Math.max(0,Math.min(1,(Math.max(L,q.lean)/DER-9)/12)); q.yn=yak(q.yn||0,ys,ys>(q.yn||0)?9:3); }
+  q.lean=yak(q.lean,L,L>q.lean?(kl.some(k=>k.tut)?8.5:3.6)*(L>12*DER?.12+.88*q.yn*q.yn:1):4.5);   // önce eller açılır, sonra gövde eğilir q.kalk=yak(q.kalk,KA,KA>q.kalk?7:3.6); q.bur=yak(q.bur,BU,6); q.yan=yak(q.yan,YA+BU*.10,4);
   if(p){ let n=0; for(const k of et) if(k.s&&k.tut) while(n++<4){ govde(q.lean,q.bur,q.yan,q.kalk); if(erer(k)) break; if(q.kalk<KA-.01) q.kalk=Math.min(KA,q.kalk+.07); if(q.lean<L) q.lean=Math.min(L,q.lean+1.1*DER); else if(q.kalk>=KA-.01) break; }
     n=0; while(n++<50 && !temiz(q.lean,q.bur,q.yan,q.kalk)){ if(q.lean>3*DER) q.lean-=1*DER; else if(Math.abs(q.bur)<.02) break; q.bur*=.9; } }
   else for(const k of et) if(k.s){ let n=0; while(n++<20 && q.lean<54*DER && (govde(q.lean,q.bur,q.yan,0),!erer(k))) q.lean+=1*DER; }
