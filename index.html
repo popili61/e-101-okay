@@ -443,7 +443,7 @@ function oDeal(){
   O.starter=O.round%4;
   O.hands=[[],[],[],[]];
   for(let p=0;p<4;p++) O.hands[p]=d.splice(0, p===O.starter?22:21);
-  O.stock=d; O.disc=[[],[],[],[]]; O.melds=[]; O.opened=[null,null,null,null]; O.openPts=[0,0,0,0];
+  O.stock=d; O.disc=[[],[],[],[]]; O.melds=[]; O.opened=[null,null,null,null]; O.openPts=[0,0,0,0]; O.acis=[];
   O.cez=[[],[],[],[]]; O.pend=null; O.acTur=-1; O.isTur=false; $('#o-cezalar').innerHTML='';
   oArrange(O.hands[0],'seri'); O.hands[0]=null;
   oSes('karistir'); O.turn=O.starter; O.phase='play'; O.mustUse=null; O.snap=null; O.fin=-1;
@@ -515,6 +515,10 @@ function oSummary(){
 
 /* ---- bilgisayar oyuncuları ---- */
 const oCiftOlur=p=>O.opened[p]==='cift' || (O.opened[p]==='seri' && O.opened.includes('cift'));   // seri açan, yerde biri çift açmışsa çift de indirebilir
+/* açma sınırı (eşli ve tekli): rakip önce açtıysa onun İLK açılışını geçmek gerekir; eşin açtıysa sınır yine 101 / 5 çift */
+function oSinir(p,mode){ const en=mode==='seri'?101:5; if(O.esli && O.opened[oEs(p)]) return en; const r=(O.acis||[]).find(a=>a.mode===mode && a.p!==p && a.p!==oEs(p)); return r ? Math.max(en,r.v+1) : en; }
+function oActi(p,mode,v){ O.opened[p]=mode; O.acTur=p; if(mode==='seri') O.openPts[p]=v; (O.acis=O.acis||[]).push({p,mode,v});
+  if(p>0) toast(oAdi(p)+(mode==='seri' ? ' elini açtı ('+v+')' : ' çift açtı ('+v+' çift)')+(p!==oEs(0) && !O.opened[0] && oSinir(0,mode)>v ? '. Geçmek için '+oSinir(0,mode)+(mode==='seri'?'':' çift')+' gerekli' : '')); }
 function oAiWants(p,t){
   const h=oHand(p), op=O.opened[p];
   if(op){
@@ -524,18 +528,17 @@ function oAiWants(p,t){
     return h.length>2 && h.some(x=>!oWild(x) && !oWild(t) && oIsPair(x,t));
   }
   const b=oFindBest(h.concat(t));
-  return b.pts>=101 && b.melds.some(m=>m.includes(t)) && b.melds.reduce((a,m)=>a+m.length,0)<h.length+1;
+  return b.pts>=oSinir(p,'seri') && b.melds.some(m=>m.includes(t)) && b.melds.reduce((a,m)=>a+m.length,0)<h.length+1;
 }
 function oAiMeld(p){
   const lay=(ts,mode)=>{ ts.forEach(t=>oTake(p,t)); O.melds.push(oMakeMeld(p,ts,mode)); };
   if(!O.opened[p]){
     const h=oHand(p), b=oFindBest(h), used=b.melds.reduce((a,m)=>a+m.length,0);
-    if((b.pts>=101 && used<h.length) || used===h.length-1){
-      b.melds.forEach(m=>lay(m,'seri')); O.opened[p]='seri'; O.openPts[p]=b.pts; O.acTur=p;
-      if(p>0) toast(oAdi(p)+' elini açtı ('+b.pts+')');
+    if((b.pts>=oSinir(p,'seri') && used<h.length) || used===h.length-1){
+      b.melds.forEach(m=>lay(m,'seri')); oActi(p,'seri',b.pts);
     } else {
       const pr=oFindPairs(h);
-      if(pr.length>=5 && pr.length*2<h.length && b.pts<80){ pr.forEach(m=>lay(m,'cift')); O.opened[p]='cift'; O.acTur=p; if(p>0) toast(oAdi(p)+' çift açtı'); }
+      if(pr.length>=oSinir(p,'cift') && pr.length*2<h.length && b.pts<80){ pr.forEach(m=>lay(m,'cift')); oActi(p,'cift',pr.length); }
     }
   }
   if(!O.opened[p]) return;
@@ -595,14 +598,14 @@ function oHumanDraw(){
 function oHumanTake(){
   if(!oMine() || O.phase!=='draw' || !O.disc[3].length) return;
   const koy=new Map(); O.melds.forEach(m=>m.tiles.forEach(t=>koy.set(t,t.koy)));
-  O.snap={rack:O.rack.slice(), disc:O.disc[3].slice(), melds:O.melds.map(m=>Object.assign({},m,{tiles:m.tiles.slice()})), opened:O.opened[0], pts:O.openPts[0], cez:O.cez.map(a=>a.slice()), koy};
+  O.snap={rack:O.rack.slice(), disc:O.disc[3].slice(), melds:O.melds.map(m=>Object.assign({},m,{tiles:m.tiles.slice()})), opened:O.opened[0], pts:O.openPts[0], acis:(O.acis||[]).slice(), cez:O.cez.map(a=>a.slice()), koy};
   const t=O.disc[3].pop(); oGive(0,t); O.mustUse=t; O.phase='play'; oSes('cek',3);
   toast(O.opened[0] ? 'Bu taşı bu elde yere indirmen ya da işlemen gerekir' : 'Bu taşla elini açman gerekir'+(O.ceza?'; geri bırakırsan 101 ceza yersin':''));
   oRender();
 }
 function oHumanBack(){
   if(!oMine() || !O.snap) return; const s=O.snap, ce=!s.opened;
-  const geri=()=>{ O.rack=s.rack; O.disc[3]=s.disc; O.melds=s.melds; s.koy.forEach((k,t)=>t.koy=k); O.opened[0]=s.opened; O.openPts[0]=s.pts; O.cez=s.cez; O.acTur=-1; O.isTur=false;
+  const geri=()=>{ O.rack=s.rack; O.disc[3]=s.disc; O.melds=s.melds; s.koy.forEach((k,t)=>t.koy=k); O.opened[0]=s.opened; O.openPts[0]=s.pts; O.acis=s.acis; O.cez=s.cez; O.acTur=-1; O.isTur=false;
     O.snap=null; O.mustUse=null; O.phase='draw'; if(ce) oCeza(0,101,'yandan aldığı taşla açamadı'); oHumanDraw(); };
   if(ce) oOnay('Aldığın taşla elini açmadan geri bırakırsan 101 ceza yersin.','Geri bırak',geri); else geri();
 }
@@ -613,10 +616,10 @@ function oLay(mode){
   if(!valid.length){ toast(mode==='seri' ? 'Istakada dizili geçerli per yok' : 'Istakada yan yana dizili çift yok'); return; }
   if(kalan<1){ toast('Bitirmek için elinde atacak bir taş kalmalı'); return; }
   if(!O.opened[0]){
-    const eksik= mode==='seri' ? info.pts<101 && kalan>1 && 'Açmak için 101 puan gerekli, perlerin '+info.pts+' puan.' : valid.length<5 && 'Çift açmak için en az 5 çift gerekli, sende '+valid.length+' çift var.';
+    const sn=oSinir(0,mode), gec=sn>(mode==='seri'?101:5) ? 'Rakibin açılışını geçmek için ' : mode==='seri' ? 'Açmak için ' : 'Çift açmak için ';
+    const eksik= mode==='seri' ? info.pts<sn && kalan>1 && gec+'en az '+sn+' puan gerekli, perlerin '+info.pts+' puan.' : valid.length<sn && gec+'en az '+sn+' çift gerekli, sende '+valid.length+' çift var.';
     if(eksik){ toast(eksik); return; }   // açılamıyorsa yalnız nedenini söyler, ceza yok (kullanıcı kuralı)
-    if(mode==='seri') O.openPts[0]=info.pts;
-    O.opened[0]=mode; O.acTur=0;
+    oActi(0,mode,mode==='seri'?info.pts:valid.length);
   }
   valid.forEach(g=>{ const ts=g.map(x=>x.t); g.forEach(x=>O.rack[x.i]=null); O.melds.push(oMakeMeld(0,ts,mode)); });
   oRender();
@@ -984,10 +987,10 @@ function oRender(){
   else if(O.turn!==0) msg=O.names[O.turn]+' oynuyor…';
   else if(O.phase==='draw') msg='<b>Sıra sende</b> — '+(O.stock.length?'ortadan taş çek':'taş bitti, ortaya tıkla')+(O.disc[3].length?' ya da soldaki taşı al':'');
   else msg=MOB ? '<b>Sıra sende</b> — bir taş at' : '<b>Sıra sende</b> — diz, sonra bir taşı sağdaki “buraya at”a sürükle';
-  msg+=' &nbsp;·&nbsp; Puanın <b>'+O.scores[0]+'</b>'+(oCezaTop(0)&&!fin?' <b class="kc">+'+oCezaTop(0)+' ceza</b>':'')+(O.esli?' · Takım <b>'+oSira()[0]+'</b>':'')+' &nbsp;·&nbsp; '+(O.opened[0] ? (O.opened[0]==='seri'?'Seri açtın':'Çift açtın')+(can0&&oIslenecek().length?' — yere uyan taşın var':'') : 'Per <b>'+info.pts+'</b>/101 &nbsp;·&nbsp; Çift <b>'+info.pairs+'</b>/5');
+  msg+=' &nbsp;·&nbsp; Puanın <b>'+O.scores[0]+'</b>'+(oCezaTop(0)&&!fin?' <b class="kc">+'+oCezaTop(0)+' ceza</b>':'')+(O.esli?' · Takım <b>'+oSira()[0]+'</b>':'')+' &nbsp;·&nbsp; '+(O.opened[0] ? (O.opened[0]==='seri'?'Seri açtın':'Çift açtın')+(can0&&oIslenecek().length?' — yere uyan taşın var':'') : 'Per <b>'+info.pts+'</b>/'+oSinir(0,'seri')+' &nbsp;·&nbsp; Çift <b>'+info.pairs+'</b>/'+oSinir(0,'cift'));
   $('#o-info').innerHTML=msg;
   const can=mine && O.phase==='play', bo=$('#o-b-open'), bp=$('#o-b-openp');
-  if(!O.opened[0]){ bo.textContent='Seri Aç'; bo.classList.toggle('pri',info.pts>=101); bp.classList.toggle('pri',info.pairs>=5); bo.disabled=!can || !info.pts || (!O.ceza && info.pts<101); bp.textContent='Çift Aç'; bp.style.display=''; bp.disabled=!can || !info.pairs || (!O.ceza && info.pairs<5); }
+  if(!O.opened[0]){ bo.textContent='Seri Aç'; bo.classList.toggle('pri',info.pts>=oSinir(0,'seri')); bp.classList.toggle('pri',info.pairs>=oSinir(0,'cift')); bo.disabled=!can || !info.pts; bp.textContent='Çift Aç'; bp.style.display=''; bp.disabled=!can || !info.pairs; }
   else { bo.classList.add('pri'); bo.textContent=O.opened[0]==='seri'?'Per İndir':'Çift İndir'; bo.disabled=!can || !(O.opened[0]==='seri'?info.good.length:info.pg.length); bp.style.display=O.opened[0]==='seri' && oCiftOlur(0) ? '' : 'none'; bp.textContent='Çift İndir'; bp.classList.add('pri'); bp.disabled=!can || !info.pg.length; }
   const bk=$('#o-b-back'); bk.style.display = (mine && O.snap && O.rack.includes(O.mustUse)) ? '' : 'none'; bk.textContent='Aldığım Taşı Geri Bırak'+(O.ceza && O.snap && !O.snap.opened?' (101 ceza)':'');
   const bi=$('#o-b-isle'); bi.style.display=O.opened[0]?'':'none'; const ni=O.opened[0]?oIslenecek().length:0; bi.disabled=!can||!ni; bi.textContent='Taş İşle'+(ni?' ('+ni+')':'');
@@ -1113,6 +1116,7 @@ $('#o-help').onclick=()=>modal(`<h3>Okey 101 — nasıl oynanır?</h3><ul>
 <li><b>Sıran gelince:</b> ortadan bir taş çek, taşlarını diz, sonunda bir taşı “buraya at” yerine sürükle. Senden önceki oyuncunun attığı taşı, ancak o elde yerde kullanacaksan alabilirsin.</li>
 <li><b>Per:</b> aynı renkten ardışık en az 3 taş (12‑13‑1 olmaz) ya da aynı sayıdan farklı renklerde 3–4 taş. Istakada perleri aralarında <b>boşluk bırakarak</b> diz; geçerli perlerin altı yeşil, çiftlerin altı mavi çizgili olur.</li>
 <li><b>El açma:</b> perlerin toplamı en az <b>101</b> ise <b>Seri Aç</b>; ya da en az <b>5 çift</b> ile <b>Çift Aç</b>. Elini tek seferde bitiriyorsan 101 aranmaz.</li>
+<li><b>Rakibi geçme:</b> bir rakip senden önce açtıysa <b>ilk</b> açılışı geçmelisin: 110 ile açtıysa en az 111, 6 çift açtıysa en az 7 çift gerekir. Eşli oyunda eşin açmışsa sınır senin için yine 101 ya da 5 çifttir. Gereken sayı üstte yazar.</li>
 <li><b>Seri açanın çift indirmesi:</b> yerde herhangi bir oyuncu çift açmışsa, seri açan da ıstakada yan yana dizdiği çiftleri <b>Çift İndir</b> ile indirebilir; 5 çift aranmaz. Çift açan yeni seri indiremez.</li>
 <li><b>İşleme:</b> elini açtıktan sonra (çift açsan da) taşını yerdeki uyan pere sürükle ya da taşa <b>çift tıkla</b>. <b>İşle</b> düğmesi uyan bütün taşları işler. Sürüklerken taşın gideceği yer parlar ve üstünde yazar.</li>
 <li><b>Yerdeki okeyi alma:</b> elini açtıysan, okeyin yerine geçtiği taşı onun üstüne bırak; okey eline gelir. Aynı sayılı perde eksik renklerin <b>hepsi</b> sende olmalı: 10‑10‑okey için kalan iki 10’u birden koyarsın, tek 10 yalnızca işlenir. Okeyi oraya koyan rakip 101 ceza yer.</li>
