@@ -671,9 +671,9 @@ const MOB=!!window.MOB;   // telefon sürümü: daha yakın bakış, daha hafif 
 let T3; const U3={hazir:false,on:false,tas:new Map()};
 const RACK={0:[0,3.3,0],1:[5.45,-.45,108],2:[0,-3.45,180],3:[-5.45,-.45,-108]};
 const TW=.345,TH=.495,TD=.15,PX=.362,EG=35*Math.PI/180;
-const CAYLAR=[[-4.15,2.95],[4.15,2.95],[-3.95,-3.6],[4.0,-3.6]], ATES=[4.6,-.9,-12.6], CO=.80, KASE=[3.2,-2.4];   // çay ölçeği, çerez kâsesi
-const BOLGE={0:[-3.05,3.05,.60,1.66],1:[1.95,4.45,-1.0,.8],2:[-2.3,2.3,-2.62,-.95],3:[-4.45,-1.95,-1.0,.8]};   // yere açılan perlerin alanı
-const ATIK={0:[3.8,1.3],1:[2.62,-1.38],2:[-2.8,-1.75],3:[-3.8,1.3]}, YIGIN=[-.28,-.12];
+const CAYLAR=[[-4.15,2.95],[4.15,2.95],[-3.95,-3.6],[4.0,-3.6]], ATES=[4.6,-.9,-12.6], CO=.80, KASE=[3.2,-2.4], KASELER=[[3.2,-2.4,1],[-3.3,1.92,.85]];   // ikinci kâse çapraz köşede: sen ve soldaki oyuncu için   // çay ölçeği, çerez kâsesi
+const BOLGE={0:[-2.75,3.05,.60,1.66],1:[1.95,4.45,-1.0,.8],2:[-2.3,2.3,-2.62,-.95],3:[-4.45,-1.95,-1.0,.72]};   // yere açılan perlerin alanı
+const ATIK={0:[3.8,1.3],1:[2.62,-1.38],2:[-2.8,-1.75],3:[-3.95,1.02]}, YIGIN=[-.28,-.12];
 const b64=s=>{ const b=atob(s), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a.buffer; };
 const resim=src=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=src; });
 function gur(t){ return Math.max(.45,1+.16*Math.sin(t*2.1)+.12*Math.sin(t*5.3+1.3)+.09*Math.sin(t*11.1+.4)+.07*Math.sin(t*17.9+2)); }
@@ -720,7 +720,9 @@ async function u3Yap(){
     ekle(geo('cuha_cuha'),pisir(m,'cuha'),false); ekle(geo('cuha_serit'),pisir(std({map:tex('serit',true),roughness:.7}),'cuha'),false); }
   ekle(geo('prop_istaka'),pisir(fiz({map:tex('istaka_renk',true),normalMap:tex('istaka_norm'),roughness:.46,normalScale:V2(.40,.40),clearcoat:.30,clearcoatRoughness:.20}),'prop'),true);
   ekle(geo('prop_tabak'),pisir(std({map:tex('tabak',true),roughness:.13}),'prop'),true);
-  ekle(geo('prop_kase'),pisir(std({map:tex('kase',true),roughness:.13}),'prop'),true);
+  { const km=pisir(std({map:tex('kase',true),roughness:.13}),'prop'), kg=geo('prop_kase'); ekle(kg,km,true); const [x,z,s]=KASELER[1], e=ekle(kg,km,true); e.matrixAutoUpdate=false; e.matrix.makeTranslation(x,0,z).multiply(new T3.Matrix4().makeScale(s,s,s)).multiply(new T3.Matrix4().makeTranslation(-KASE[0],0,-KASE[1])); e.matrixWorldNeedsUpdate=true;
+    const cv=document.createElement('canvas'); cv.width=cv.height=64; const c2=cv.getContext('2d'), gr=c2.createRadialGradient(32,32,6,32,32,32); gr.addColorStop(0,'rgba(0,0,0,.62)'); gr.addColorStop(.55,'rgba(0,0,0,.30)'); gr.addColorStop(1,'rgba(0,0,0,0)'); c2.fillStyle=gr; c2.fillRect(0,0,64,64);
+    const gl=new T3.Mesh(new T3.PlaneGeometry(1.75*s,1.75*s),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(cv),transparent:true,depthWrite:false})); gl.rotation.x=-Math.PI/2; gl.position.set(x,.006,z); gl.renderOrder=1; S.add(gl); }   // ikinci kâse ve altındaki yumuşak gölge
   ekle(geo('prop_seker'),pisir(std({color:new T3.Color(.88,.86,.81),roughness:.75}),'prop'),true);
   { const key=new T3.DirectionalLight(new T3.Color(1,.80,.60),M3V.a.key); key.position.set(-4.2,9.5,4.6).multiplyScalar(1.4); key.castShadow=true; const sc=key.shadow; sc.mapSize.set(MOB?2048:4096,MOB?2048:4096); Object.assign(sc.camera,{left:-11,right:12.5,top:10.5,bottom:-13,near:1,far:38}); sc.radius=3.2; sc.bias=-.0004; sc.normalBias=.012; S.add(key); }
   G.pl=new T3.PointLight(new T3.Color(1,.40,.12),1,0,2); G.pl.position.set(ATES[0]-.4,1.6,-10.5); S.add(G.pl);
@@ -808,10 +810,10 @@ async function u3Yap(){
   { // çerez: fındık, badem, leblebi; her biri ayrı tane
     const mk=(ad,renk,kod)=>{ const m=std({color:0xffffff,roughness:.5,envMapIntensity:.62}); m.onBeforeCompile=s=>{ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 oP; varying float oK;').replace('#include <begin_vertex>','#include <begin_vertex>\noP=position*10.; oK=float(gl_InstanceID);');
         s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 oP; varying float oK; ${GN2}`).replace('#include <color_fragment>',`#include <color_fragment>\n{ vec3 c=vec3(${renk}); float t=h(vec2(oK,3.7)), a=atan(oP.z,oP.x); vec2 q=vec2(a*2.+oK*5.,oP.y*3.); ${kod} diffuseColor.rgb*=c*(.82+.36*t); }`); }; m.customProgramCacheKey=()=>ad;
-      const N=G.cz0.filter(c=>c[0]===ad).length, e=new T3.InstancedMesh(geo('cz_'+ad+'_cay'),m,N); e.castShadow=e.receiveShadow=true; e.frustumCulled=false; S.add(e); return e; };
+      const N=G.cz0.filter(c=>c[0]===ad).length*KASELER.length, e=new T3.InstancedMesh(geo('cz_'+ad+'_cay'),m,N); e.castShadow=e.receiveShadow=true; e.frustumCulled=false; S.add(e); return e; };
     G.cz0=M3V.cz; G.cer={findik:mk('findik','.40,.175,.070','c*=.78+.5*n(vec2(a*9.,oP.y*2.)); c*=.85+.3*n(q*2.+oK); c=mix(c,vec3(.74,.54,.32),smoothstep(.70,.86,n(q*1.1+oK))*.55+.75*smoothstep(-.52,-.74,oP.y));'),
       badem:mk('badem','.46,.215,.085','c*=.62+.62*n(vec2(a*7.+oK,oP.y*1.1)); c*=.85+.3*n(vec2(a*20.,oP.y*2.));'), leblebi:mk('leblebi','.80,.52,.215','c*=.82+.34*n(q*2.); c=mix(c,vec3(.50,.27,.10),smoothstep(.70,.95,n(q*3.3+9.))*.6);')};
-    const sy={}; G.tane=G.cz0.map(([ad,p,q],i)=>{ sy[ad]=(sy[ad]||0)+1; return {ad,i:sy[ad]-1,p:new T3.Vector3(KASE[0]+p[0],p[1],KASE[1]+p[2]),q:new T3.Quaternion(...q),var:true,gec:0}; }); cerezCiz(); }
+    const sy={}; G.tane=[]; KASELER.forEach(([kx,kz,ks],kb)=>G.cz0.forEach(([ad,p,q])=>{ sy[ad]=(sy[ad]||0)+1; const d=new T3.Quaternion(...q); if(kb) d.premultiply(new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0,1,0),2.2)); const r=new T3.Vector3(p[0],p[1],p[2]); if(kb) r.applyAxisAngle(new T3.Vector3(0,1,0),2.2); G.tane.push({ad,i:sy[ad]-1,kb,sc:ks,p:new T3.Vector3(kx+r.x*ks,r.y*ks,kz+r.z*ks),q:d,var:true,gec:0}); })); cerezCiz(); }
   { // taşlar: 106 taş tek çizimde
     const g=geo('tas_cay'), N=G.N=110; G.cell=new T3.InstancedBufferAttribute(new Float32Array(N*2),2); G.renk=new T3.InstancedBufferAttribute(new Float32Array(N*3).fill(1),3); g.setAttribute('aC',G.cell); g.setAttribute('aR',G.renk);
     const m=std({map:tex('tas_renk',true,{tek:1,alt:false}),normalMap:tex('tas_norm',false,{tek:1,alt:false}),roughness:.27,normalScale:V2(.9,-.9),envMapIntensity:M3V.a.tasEnv});
@@ -911,22 +913,22 @@ function cerezCiz(now){
   for(const t of G.tane){ const e=G.cer[t.ad]; if(!t.var){ e.setMatrixAt(t.i,Z); continue; } const p=t.p.clone(); let s=1;
     if(t.an){ const x=Math.max(0,Math.min(1,(now-t.an.t0)/t.an.su)); if(t.an.yok){ const k=yum(x); t.an.kon=p.lerp(t.an.h,k); p.y+=Math.sin(Math.PI*k)*.7; if(x>.9) s=(1-x)*10; } else { p.y+=(1-x*x)*1.6; if(x<=0) s=0; } }
     let ust=t.p.y; for(const o of L) if(o.p.y>ust && Math.hypot(o.p.x-t.p.x,o.p.z-t.p.z)<.15) ust=o.p.y; const ao=t.an?1:Math.max(.22,1-(ust-t.p.y)/.30)*(.55+.45*Math.min(1,t.p.y/.45));
-    M.compose(p,t.q,B.setScalar(s)); e.setMatrixAt(t.i,M); e.setColorAt(t.i,cr.setRGB(ao,ao*(.55+.45*ao),ao*(.40+.60*ao))); }
+    M.compose(p,t.q,B.setScalar(s*t.sc)); e.setMatrixAt(t.i,M); e.setColorAt(t.i,cr.setRGB(ao,ao*(.55+.45*ao),ao*(.40+.60*ao))); }
   for(const k in G.cer){ G.cer[k].instanceMatrix.needsUpdate=true; if(G.cer[k].instanceColor) G.cer[k].instanceColor.needsUpdate=true; } G.kirli=true; }
-function cerezYe(p){ // üstteki tanelerden birini alıp yer; kâse azalınca tazelenir
-  if(p===3) return;   // soldaki oyuncu kâseye yetişemez
-  const G=U3, L=G.tane.filter(t=>t.var&&!t.an).sort((a,b)=>b.p.y-a.p.y), now=performance.now(); if(!L.length){ cerezDoldur(); return; }
+function cerezYe(p,kb){ // üstteki tanelerden birini alıp yer; kâse azalınca tazelenir. Sen ve soldaki yakın kâseden, diğer ikisi uzaktakinden alır
+  if(kb===undefined) kb= p===0||p===3 ? 1 : 0; const KS=KASELER[kb];
+  const G=U3, L=G.tane.filter(t=>t.var&&!t.an&&t.kb===kb).sort((a,b)=>b.p.y-a.p.y), now=performance.now(); if(!L.length){ cerezDoldur(); return; }
   const f=new T3.Vector3(); G.C.getWorldDirection(f); const h= p===0 ? G.C.position.clone().addScaledVector(f,1.6).add(new T3.Vector3(0,-.75,0)) : agizYer(p), n=Math.min(L.length,p===0?2:1+(Math.random()*2|0));
-  const T=now+750, su=p===0?800:1250, kl=kolVer(p,1,new T3.Vector3(KASE[0],0,KASE[1])); if(kl.is.length||kl.ac) return; let ilk;
+  const T=now+750, su=p===0?800:1250, kl= p===0&&kb===1 ? U3.kol[1] : kolVer(p,1,new T3.Vector3(KS[0],0,KS[1])); if(kl.is.length||kl.ac) return; let ilk;
   for(let i=0;i<n;i++){ const t=L.splice(Math.random()*Math.min(7,L.length)|0,1)[0]; t.an={t0:T+i*70,su,h,yok:true}; if(!i) ilk=t.p.clone(); if(!i) kolIs(kl,{ik:1,tur:'cerez',t0:T,t1:T+su+260,agz:n=>p?yum((n-T)/su*1.25-.2):0,pos:()=>{ if(p) h.copy(agizYer(p)).addScaledVector(onYon(p),.04); return t.an&&t.an.kon||(performance.now()>T+su/2?h:ilk); }}); if(p) U3.kisi[p].cig=T+su+4200; } oSes('citir',p,p?2100:1500); }
 function cerezDoldur(){ const now=performance.now(); U3.tane.forEach((t,i)=>{ if(!t.var){ t.var=true; t.an={t0:now+i*7,su:360}; } }); oSes('tane',0); }
 function ikramSec(ry){ // ışın bir bardağa ya da çerez kâsesine değiyor mu?
   const G=U3; let en=null, ed=1e9; G.cay.forEach((c,i)=>{ const s=new T3.Sphere(new T3.Vector3(c.ev.x,.60,c.ev.z),.52), h=ry.ray.intersectSphere(s,new T3.Vector3()); if(h&&!c.an){ const d=h.distanceTo(ry.ray.origin); if(d<ed){ ed=d; en={cay:i}; } } });
-  const h=ry.ray.intersectSphere(new T3.Sphere(new T3.Vector3(KASE[0],.34,KASE[1]),.66),new T3.Vector3()); if(h && h.distanceTo(ry.ray.origin)<ed) en={cerez:1}; return en; }
+  KASELER.forEach(([x,z,s],kb)=>{ const h=ry.ray.intersectSphere(new T3.Sphere(new T3.Vector3(x,.34*s,z),.66*s),new T3.Vector3()); if(h && h.distanceTo(ry.ray.origin)<ed){ ed=h.distanceTo(ry.ray.origin); en={cerez:1,kb}; } }); return en; }
 setInterval(()=>{ // arada diğerleri de içer ve atıştırır
   const G=U3; if(!G.on || !G.hazir || !O.active || document.hidden) return; const n=performance.now(); if(!G.ikr) G.ikr=[0,0,0,0].map(()=>n+14000+Math.random()*35000).concat(n+20000);
   [0,2,3].forEach(i=>{ const c=G.cay[i]; if(c.an || n<G.ikr[i]) return; cayIc(i); G.ikr[i]=n+38000+Math.random()*55000; });
-  if(n>G.ikr[4]){ G.ikr[4]=n+22000+Math.random()*38000; if(G.tane.filter(t=>t.var).length<22) cerezDoldur(); else cerezYe(1+(Math.random()*2|0)); }
+  if(n>G.ikr[4]){ G.ikr[4]=n+22000+Math.random()*38000; const cp=1+(Math.random()*3|0), ck=cp===3?1:0; if(G.tane.filter(t=>t.var&&t.kb===ck).length<22) cerezDoldur(); else cerezYe(cp); }
 },1000);
 
 /* ---- oyuncular: iskeletli 3B insanlar ----
@@ -935,7 +937,7 @@ const OLC=1.0, YER=-8.8, OTUR=-2.92, KN={}, DER=Math.PI/180;
 const yerel=(p,a)=>new T3.Vector3(...a).applyMatrix4(U3.istM[p]);
 const PARMAK=['index','middle','ring','pinky'];
 /* ---- engeller: masa ve ıstakalar (dünya ölçüsünde). Gövde, kol ve parmaklar bunların içine giremez ---- */
-const AY={tol:.03,km:1.5,ki:0,kc:.9,ku:[0,.12,.62,1.25],ls:48,yr:.8};
+const AY={f0:.45,pt:.06,dx:.96,dz:.24,bk:1,be:.80,bf:.85,bu:.50,br:.30,bt:.62,tol:.03,km:1.5,ki:0,kc:.9,ku:[0,.12,.62,1.25],ls:48,yr:.8};
 const MSX=7.3, MSZ=4.95, MSC=-.2, MSN=4.2, MSK=-.47, ARA=2.50;
 function masaUzak(x,z){ const a=Math.abs(x/MSX), b=Math.abs((z-MSC)/MSZ), F=Math.pow(a,MSN)+Math.pow(b,MSN); if(F<1e-4) return -MSZ; return (Math.pow(F,1/MSN)-1)/(Math.hypot(Math.pow(a,MSN-1)/MSX,Math.pow(b,MSN-1)/MSZ)*Math.pow(F,1/MSN-1)); }   // kenara uzaklık (+ dışarıda)
 const ISP=[[-.78,0],[-.74,.22],[-.34,1.07],[-.2,1.19],[-.06,1.14],[.56,.24],[.82,.10],[.86,0]];                     // ıstaka + üstündeki taşların kesiti
@@ -948,7 +950,7 @@ function bosluk(x,y,z,r,ist){ // kürenin masaya ve ıstakalara açıklığı; e
   return c; }
 function engelY(x,z,A,B){ // (x,z) noktasında aşılması gereken yükseklik
   let h= masaUzak(x,z)<.3 ? 0 : -9; for(let p=0;p<4;p++){ const I=U3.istI[p].elements, lx=I[0]*x+I[8]*z+I[12], lz=I[2]*x+I[10]*z+I[14]; if(Math.abs(lx)<(p?2.73:3.08)+.3) h=Math.max(h,istYuk(lz-.22),istYuk(lz),istYuk(lz+.22)); }
-  const sil=(cx,cz,r,y)=>{ if(Math.hypot(x-cx,z-cz)<r && Math.hypot(A.x-cx,A.z-cz)>r+.3 && Math.hypot(B.x-cx,B.z-cz)>r+.3) h=Math.max(h,y); }; if(U3.cay) U3.cay.forEach(c=>{ if(!c.an) sil(c.ev.x,c.ev.z,.62,1.2); }); sil(KASE[0],KASE[1],.95,.62); return h; }
+  const sil=(cx,cz,r,y)=>{ if(Math.hypot(x-cx,z-cz)<r && Math.hypot(A.x-cx,A.z-cz)>r+.3 && Math.hypot(B.x-cx,B.z-cz)>r+.3) h=Math.max(h,y); }; if(U3.cay) U3.cay.forEach(c=>{ if(!c.an) sil(c.ev.x,c.ev.z,.62,1.2); }); KASELER.forEach(([kx,kz,ks])=>sil(kx,kz,.95*ks,.62*ks)); return h; }
 function yolPlan(A,B,pay,taban){ // A'dan B'ye giderken engellerin üstünden geçiren kaldırma eğrisi (17 örnek)
   if(!U3.istI) return null; const N=16, g=[], Y=[]; for(let i=0;i<=N;i++){ const x=i/N; g.push(Math.max(0,engelY(A.x+(B.x-A.x)*x,A.z+(B.z-A.z)*x,A,B)+pay-(A.y+(B.y-A.y)*x))); }
   for(let i=0;i<=N;i++){ const x=i/N, uc=Math.min(1,x/.08,(1-x)/.08); let e=taban*Math.sin(Math.PI*x); for(let j=0;j<=N;j++) if(g[j]>0){ const u=Math.abs(i-j)/N/.26; if(u<1) e=Math.max(e,g[j]*(.5+.5*Math.cos(Math.PI*u))*uc); } Y.push(e); } return Y; }
@@ -1025,14 +1027,14 @@ function kipirda(now){ const G=U3;
     if(kl.some(k=>k.is.length||k.ac) || q.konus>now) continue; const z=Math.random(), k=kl[Math.random()*2|0], V=(x,y,z)=>new T3.Vector3(x,y,z);
     const yuz=(su,ag,yer)=>{ const T=now+800; kolIs(k,{ik:1,tur:'cerez',t0:T,t1:T+su,agz:n=>ag*yum((n-T+500)/600)*(1-yum((n-T-su+350)/350)),pos:n=>yer((n-T)*.008)}); };
     if(z<.30) k.tk={t0:now+200,n:1+(Math.random()*2|0),h:.095+Math.random()*.05};                                    // parmak tıkırdatma
-    else if(z<.50){ const L=[]; G.tas.forEach(t=>{ if(t.yer[0]==='el'&&t.yer[1]===p&&!t.yok) L.push(t); }); if(L.length<2) continue; const a=L[Math.random()*L.length|0], b=L[Math.random()*L.length|0], T=now+500, kk=kolVer(p,1,a.p); if(kk.is.length||kk.ac) continue; kolIs(kk,{ik:1,tur:'tas',grup:1,t0:T,t1:T+2100,pos:n=>(n<T+1000?a.p:b.p).clone().add(V(0,.14,0))}); }   // taşlarını yoklama
+    else if(z<.50){ const L=[]; G.tas.forEach(t=>{ if(t.yer[0]==='el'&&t.yer[1]===p&&!t.yok) L.push(t); }); if(L.length<2) continue; const a=L[Math.random()*L.length|0], b=L[Math.random()*L.length|0], T=now+500, kk=kolVer(p,1,a.p); if(kk.is.length||kk.ac) continue; kolIs(kk,{ik:1,tur:'tas',grup:1,t0:T,t1:T+2100,pos:n=>(n<T+1000?a.p:b.p).clone().add(V(0,.22,0))}); }   // taşlarını yoklama
     else if(z<.56) yuz(2000,.78,f=>agizYer(p).add(V(0,-.47+.06*Math.sin(f),0)).addScaledVector(onYon(p),.10));        // çene sıvazlama
     else if(z<.60) yuz(1500,.55,f=>agizYer(p).add(V(0,-1.18+.03*Math.sin(f*1.4),0)).addScaledVector(onYon(p),-.12));   // yaka, kravat düzeltme
     else if(z<.68) q.br={t0:now+150,su:2600+Math.random()*900,a:(Math.random()<.5?-1:1)*(.07+Math.random()*.04)};    // hafif boyun esnetme
     else if(z>.84) continue;                                                                                          // bazen hiçbir şey
     else q.dpT=0; } }
 function bosEl(k,now){ // dinlenen el: bilek masa kenarında, ıstakanın arkasında
-  const s=Math.sin(now*.0004+k.p*2+k.e)*.05; if(k.p===0) return yerel(0,[-k.e*3.2,-5,6.6]); const h=k.ih||[0,0,0,0], o=k.io=k.io||[0,0,0,0]; for(let i=0;i<4;i++) o[i]+=(h[i]-o[i])*.022; return yerel(k.p,[-k.e*(1.8+.05*k.p)+s+o[0],.10,U3.kenar[k.p]+.22+s*.3+o[1]]); }
+  const s=Math.sin(now*.0004+k.p*2+k.e)*.05; if(k.p===0) return yerel(0,[-k.e*3.2,-5,6.6]); const h=k.ih||[0,0,0,0], o=k.io=k.io||[0,0,0,0]; for(let i=0;i<4;i++) o[i]+=(h[i]-o[i])*.022; return yerel(k.p,[-k.e*(1.95+.05*k.p)+s+o[0],.10,U3.kenar[k.p]+.22+s*.3+o[1]]); }
 const agizYer=p=>{ const q=U3.kisi[p], b=q.ix.head; return new T3.Vector3(0,.33,1.42).applyQuaternion(q.R[b]).add(q.P[b]).applyMatrix4(q.g.matrixWorld); }, onYon=p=>new T3.Vector3(0,0,1).applyQuaternion(U3.kisi[p].R[U3.kisi[p].ix.head]).transformDirection(U3.kisi[p].g.matrixWorld);
 const _y=(a,b)=>{ const x=a.clone().normalize(), z=x.clone().cross(b).normalize(), y=z.clone().cross(x); return new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(x,y,z)); }, cev=(a0,b0,a,b)=>_y(a,b).multiply(_y(a0,b0).invert());   // iki yönü iki yöne çeviren dönüş
 const enaz=x=>x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10);   // insan elinin hız eğrisi
@@ -1045,13 +1047,18 @@ function kisiKare(now){
     else { k.tut=false; if(k.ac){ har=true; geri(k,now,bos); } else { k.pos.copy(bos); k.tur=k.p?'yat':'rahat'; } } }
   G.kisi.forEach(q=>{ govdeCoz(q,now,dt); }); if(G.kisi[0].kendi){ const a=(G.kol[0].ac||G.kol[1].ac)&&G.uzk<.4; G.kisi[0].kendi.forEach(e=>e.visible=a); }
   return har; }
-function geri(k,now,bos){ if(!k.don){ k.don=now; k.gd=k.pos.clone(); k.sis=null; k.gs=Math.min(950,420+k.gd.distanceTo(bos)*75); k.gyol=yolPlan(k.gd,bos,.55,k.gd.y>2?.1:.5); } const x=(now-k.don-(k.p?120:0))/k.gs; if(x<=0){ k.tur=k.p?'rahat':k.tur; return; } if(x>=1){ k.ac=false; k.don=0; k.pos.copy(bos); return; } const e=enaz(x); k.pos.lerpVectors(k.gd,bos,e); k.pos.y+=yolY(k.gyol,e); if(x>.16) k.tur=k.p&&x>.40?'yat':'rahat'; }
+function geri(k,now,bos){ if(!k.don){ k.don=now; k.gd=k.pos.clone(); k.sis=null; k.gs=Math.min(950,420+k.gd.distanceTo(bos)*75); k.gyol=yolPlan(k.gd,bos,.55,k.gd.y>2?.1:.5); } const x=(now-k.don-(k.p?120:0))/k.gs; if(x<=0){ k.tur=k.p?'rahat':k.tur; return; } if(x>=1){ k.ac=false; k.don=0; k.pos.copy(bos); return; } const e=enaz(x); k.pos.lerpVectors(k.gd,bos,e); k.pos.y+=yolY(k.gyol,e); if(x>.16) k.tur=k.p&&x>.26?'yat':'rahat'; }
+function bilekAci(k,f,av){ // ön kola göre bilek: [geriye bükülme(+)/öne(-), serçe parmağa(+)/başparmağa(-) yatma]
+  const l=k.lv, n=av.clone().addScaledVector(f,-av.dot(f)).normalize(), bp=f.clone().cross(n).multiplyScalar(-k.e), lf=l.dot(f); return [Math.atan2(l.dot(n),lf),Math.atan2(l.dot(bp),lf),n,bp]; }
+function bilek(k,f,av,pay){ // insan bileğinin sınırları: el, ön kolun gidişinden bu kadar ayrılabilir; fazlasını ön kola doğru çevirir
+  const [ge,ya,n,bp]=bilekAci(k,f,av), yk=(x,L)=>{ const a=L*.55; return x<=a?x:a+(L-a)*Math.tanh((x-a)/(L-a)); }, sn=(x,eksi,arti)=>x>=0?yk(x,arti):-yk(-x,eksi), g2=sn(ge,AY.bf+(pay||0),AY.be+(pay||0)), y2=sn(ya,AY.br+(pay||0),AY.bu+(pay||0));
+  if(Math.abs(g2-ge)<.004&&Math.abs(y2-ya)<.004) return [f,av]; const l2=f.clone().addScaledVector(n,Math.tan(g2)).addScaledVector(bp,Math.tan(y2)).normalize(), Q=new T3.Quaternion().setFromUnitVectors(l2,k.lv); return [f.clone().applyQuaternion(Q),n.applyQuaternion(Q)]; }
 function elYon(k,kar){ // elin duruşu: parmak yönü ve avuç yönü (gövde ekseninde)
   const v=(x,y,z)=>new T3.Vector3(x,y,z).normalize(), e=k.e, om=k.om, h=kar.clone().sub(om).setY(0); if(h.lengthSq()<.01) h.set(0,0,1); h.normalize(); const ic=new T3.Vector3(-e*h.z,0,e*h.x);   // ic: elin baş parmak tarafı
   if(k.agz>0 && (k.tur==='cerez')){ const a=v(-e*.72,.62,-.30), b=v(-e*.30,-.10,-.95), n=v(h.x,-.95,h.z), m=v(0,-.55,-.25).add(ic.clone().multiplyScalar(.25)); return [n.lerp(a,k.agz),m.lerp(b,k.agz)]; }
   if(k.tur==='tas'||k.tur==='cerez') return [v(h.x*.80,-.72+.34*k.ag,h.z*.80).addScaledVector(ic,.20),v(-h.x*.55,-.72,-h.z*.55).addScaledVector(ic,.16)];
   if(k.tur==='cay') return [h.clone().multiplyScalar(.78).addScaledVector(ic,.42).setY(-.10-.0*e),ic.clone().multiplyScalar(.92).add(new T3.Vector3(-h.x*.10,-.18,-h.z*.10))];
-  return k.p===0 ? [v(0,-.2,1),v(0,-1,0)] : [v(-e*.97,-.03,.16+(k.io?k.io[2]:0)),v(-e*.04,-.995,-.06)]; }
+  return k.p===0 ? [v(0,-.2,1),v(0,-1,0)] : [v(-e*AY.dx,-.03-AY.pt,AY.dz+(k.io?k.io[2]:0)),v(-e*.04,-.995,-.06)]; }   // dinlenen el ön kolun gidişine yakın durur; bilek yüksekteyse parmak uçları masaya iner
 function govdeCoz(q,now,dt){
   const G=U3, p=q.p, ix=q.ix, R=q.R, P=q.P, H=q.H, t=now/1000, V=(x,y,z)=>new T3.Vector3(x,y,z), QA=(x,y,z,a)=>new T3.Quaternion().setFromAxisAngle(V(x,y,z),a), yak=(a,b,h)=>a+(b-a)*(1-Math.exp(-dt*h)), kl=[G.kol[p*2],G.kol[p*2+1]].filter(Boolean), MW=q.g.matrixWorld, v=V(0,0,0);
   const nef=Math.sin(t*1.55+q.fz)*.5+.5, B='pelvis spine_01 spine_02 spine_03'.split(' '), omuz={};
@@ -1061,7 +1068,7 @@ function govdeCoz(q,now,dt){
   const temiz=(l,b,ya,ka)=>{ govde(l,b,ya,ka); for(const s of q.gov){ v.copy(s.v).applyQuaternion(R[s.b]).add(P[s.b]).applyMatrix4(MW); if(bosluk(v.x,v.y,v.z,0,p)<-AY.tol) return false; } return true; };   // gövde masaya ve ıstakaya değmiyor mu
   // el hedefleri: tutulan noktadan bileğe
   for(const k of kl){ const y=q.el[k.e], a=ix['upperarm_'+y.y], b=ix['lowerarm_'+y.y], c=ix['hand_'+y.y]; k.la=k.la||H[b].distanceTo(H[a]); k.lb=k.lb||H[c].distanceTo(H[b]); k.om=k.om||H[a].clone(); const kar=k.pos.clone().applyMatrix4(q.ters); k.agz=0; if(k.s&&k.s.agz) k.agz=k.s.agz(now); else if(k.don&&k.agzS>.05) k.agz=k.agzS*.8; k.agzS=k.agz;
-    const [f,av]=elYon(k,kar), Qh=cev(y.f,y.av,f,av); k.Q.slerp(Qh,now?1-Math.exp(-dt*(k.tut?13:9)):1); const bu0=KAVRA[k.tur], gv=k.tur==='yat'&&k.io?k.io[3]:0, bu=gv?bu0.map((r,i)=>r.map((x,j)=>x+gv*(i>1&&i<4?.35:1)*(KAVRA.rahat[i][j]-x))):bu0, ac= k.s&&!k.tut&&k.tur!=='rahat'&&k.tur!=='yat' ? .62 : 1; k.buk.forEach((r,i)=>r.forEach((_,j)=>r[j]=yak(r[j],bu[i][j]*ac,14))); const kv=y.kav[k.tur]; k.kv=k.kv||kv.clone(); k.kv.lerp(kv,1-Math.exp(-dt*12)); k.w=kar.sub(k.kv.clone().applyQuaternion(k.Q)); }
+    let [f,av]=elYon(k,kar); if(AY.bk&&k.lv) [f,av]=bilek(k,f,av); const Qh=cev(y.f,y.av,f,av); k.Q.slerp(Qh,now?1-Math.exp(-dt*(k.tut?13:9)):1); if(AY.bk&&k.lv){ const f0=y.f.clone().applyQuaternion(k.Q), a0=y.av.clone().applyQuaternion(k.Q), [f1,a1]=bilek(k,f0,a0,.16); if(f1!==f0) k.Q.copy(cev(y.f,y.av,f1,a1)); } const bu0=KAVRA[k.tur], gv=k.tur==='yat'&&k.io?k.io[3]:0, bu=gv?bu0.map((r,i)=>r.map((x,j)=>x+gv*(i>1&&i<4?.35:1)*(KAVRA.rahat[i][j]-x))):bu0, ac= k.s&&!k.tut&&k.tur!=='rahat'&&k.tur!=='yat' ? .62 : 1; k.buk.forEach((r,i)=>r.forEach((_,j)=>r[j]=yak(r[j],bu[i][j]*ac,14))); const kv=y.kav[k.tur]; k.kv=k.kv||kv.clone(); k.kv.lerp(kv,1-Math.exp(-dt*12)); k.w=kar.sub(k.kv.clone().applyQuaternion(k.Q)); }
   // gövde: uzaktaki nesne için önce belden eğilir, yetmezse yarım doğrulur; hiçbir durumda masaya girmez
   const et=kl.filter(k=>k.s||k.don||k.ac), ds=q.ds=q.ds||[0,0,0]; if(q.dp) for(let i=0;i<3;i++) ds[i]=yak(ds[i],i&&kl.some(k=>k.s||k.ac)?0:q.dp[i],i&&kl.some(k=>k.s||k.ac)?5:.9); const bas=p===0?.10:(14+2.2*Math.sin(t*.21+p)+(O.turn===p?3:0))*DER+ds[0]; let L=bas, KA=0, BU=.05*Math.sin(t*.17+p*2)+ds[2], YA=.02*Math.sin(t*.13+p)+ds[1]; const erer=k=>omuz[k.e].distanceTo(k.hd)<=(k.la+k.lb)*.972;
   for(const k of kl){ const u=(k.w.distanceTo(k.om)/(k.la+k.lb)-.80)/.25; k.ag=yak(k.ag,Math.max(0,Math.min(1,k.ac?u:0)),8); }
@@ -1080,16 +1087,16 @@ function govdeCoz(q,now,dt){
   // kollar: bilek hedefe gider; dirsek, ön kol ve parmaklar engellerin dışında kalacak açı aranır, yetmezse bilek kaldırılır
   for(const k of kl){ const y=q.el[k.e], a=ix['upperarm_'+y.y], b=ix['lowerarm_'+y.y], c=ix['hand_'+y.y], S=k.om=P[a].clone(), yr=q.yr, uc=[]; R[c].copy(k.Q);
     const tp=[0,0,0,0,0]; if(p&&(k.tur==='yat'||k.tur==='rahat')){ for(let i=0;i<5;i++) tp[i]=2.2*Math.sin(t*(.6+.13*i)+i*1.7+k.e+p); const z=k.tk; if(z){ const x=(now-z.t0)/1000, T=z.h*4+.28; if(x>z.n*T) k.tk=null; else if(x>0){ const u_=x%T; for(let i=0;i<4;i++){ const f=(u_-(3-i)*z.h)/(z.h*1.7); if(f>0&&f<1) tp[i]-=14*Math.sin(Math.PI*f)**2; } } } }
-    ['index','middle','ring','pinky','thumb'].forEach((m,mi)=>{ let u=c; const pu=V(0,0,0); for(let s=1;s<4;s++){ const j=ix[m+'_0'+s+'_'+y.y]; pu.add(H[j].clone().sub(H[u]).applyQuaternion(R[u])); R[j].copy(R[u]).multiply(new T3.Quaternion().setFromAxisAngle(y.eks[m],(k.buk[mi][s-1]+(s===1?tp[mi]:0))*DER)); if(s===1&&mi!==4) uc.push([pu.clone(),.13]); u=j; } uc.push([pu.add(q.T[u].clone().sub(H[u]).applyQuaternion(R[u])),.08]); });
+    ['index','middle','ring','pinky','thumb'].forEach((m,mi)=>{ let u=c; const pu=V(0,0,0); for(let s=1;s<4;s++){ const j=ix[m+'_0'+s+'_'+y.y]; pu.add(H[j].clone().sub(H[u]).applyQuaternion(R[u])); R[j].copy(R[u]).multiply(new T3.Quaternion().setFromAxisAngle(y.eks[m],(k.buk[mi][s-1]+(s===1?tp[mi]:0))*DER)); if(s===1&&mi!==4) uc.push([pu.clone(),.13]); else if(s===2&&mi!==4) uc.push([pu.clone(),.10]); u=j; } uc.push([pu.add(q.T[u].clone().sub(H[u]).applyQuaternion(R[u])),.08]); });
     const kolB=(E,W)=>{ let m=9; for(const [A_,B_,f,r] of [[S,E,.62,yr.ua],[S,E,1,yr.dr],[E,W,.36,yr.la],[E,W,.70,yr.la2],[E,W,1,yr.bl]]){ v.lerpVectors(A_,B_,f).applyMatrix4(MW); m=Math.min(m,bosluk(v.x,v.y,v.z,r,-1)); } return m; }, elB=W=>{ let m=9; const hi=k.tut&&k.tur==='tas'?-2:-1; for(const [u,r] of uc){ v.copy(u).add(W).applyMatrix4(MW); m=Math.min(m,bosluk(v.x,v.y,v.z,r,hi)); } return m; };   // taş tutan parmaklar ıstakaya değebilir
-    const W=k.w.clone(); let E=null, fa=0, d, x, r, pol, dik; const dir=f=>S.clone().addScaledVector(d,x).addScaledVector(pol,r*Math.cos(f)).addScaledVector(dik,r*Math.sin(f));
+    const W=k.w.clone(), f0=k.f0=yak(k.f0||0,p&&!k.s&&!k.ac?AY.f0:0,4); let E=null, fa=0, d, x, r, pol, dik; const dir=f=>S.clone().addScaledVector(d,x).addScaledVector(pol,r*Math.cos(f)).addScaledVector(dik,r*Math.sin(f));
     for(let tur=0;tur<4;tur++){ d=W.clone().sub(S); const uz=Math.min(d.length(),(k.la+k.lb)*.992); d.normalize(); W.copy(S).addScaledVector(d,uz);
       x=(k.la*k.la-k.lb*k.lb+uz*uz)/(2*uz); r=Math.sqrt(Math.max(0,k.la*k.la-x*x)); pol=V(k.e*.62,-.74,-.28); pol.addScaledVector(d,-pol.dot(d)).normalize(); dik=d.clone().cross(pol).normalize(); if(pol.clone().applyAxisAngle(d,.1).y<pol.y) dik.negate();
-      let en=-9, on=0; fa=0; for(const f of [0,.2,.4,.6,.8,1,1.25,1.5,1.8,2.1]){ const c=kolB(dir(f),W); if(c>en){ en=c; fa=f; } if(c>=0){ if(f>0){ let a0=on, a1=f; for(let i=0;i<5;i++){ const m=(a0+a1)/2; if(kolB(dir(m),W)>=0) a1=m; else a0=m; } fa=a1; } break; } on=f; }
-      const pay=k.tut?.01:.04, eks=Math.max(pay-en,pay-elB(W)); if(!tur) k.kse= en<-.02; if(eks<=.004||tur===3) break; W.y+=eks+.012; }
+      let en=-9, on=f0; fa=f0; for(const f_ of [0,.2,.4,.6,.8,1,1.25,1.5,1.8,2.1]){ const f=f_+f0; if(f>2.3) break; const c=kolB(dir(f),W); if(c>en){ en=c; fa=f; } if(c>=0){ if(f_>0){ let a0=on, a1=f; for(let i=0;i<5;i++){ const m=(a0+a1)/2; if(kolB(dir(m),W)>=0) a1=m; else a0=m; } fa=a1; } break; } on=f; }
+      const pay=k.tut?.01:.04, eks=Math.max(pay+(k.s&&k.s.grup?.2:0)-en,pay-elB(W)); if(!tur) k.kse= en<-.02; if(eks<=.004||tur===3) break; W.y+=eks+.012; }
     k.fa= fa>=(k.fa||0) ? fa : yak(k.fa,fa,9); E=dir(k.fa); k.fark=W.distanceTo(k.w);
     const u=E.clone().sub(S).normalize(), l=W.clone().sub(E).normalize(), u0=H[b].clone().sub(H[a]).normalize(), l0=H[c].clone().sub(H[b]).normalize(), n0=u0.clone().cross(l0).normalize(), n=u.clone().cross(l); if(n.lengthSq()<1e-5) n.copy(dik); n.normalize();
-    R[a].copy(cev(u0,n0,u,n)); P[b].copy(E); R[b].copy(cev(l0,n0,l,n)); { const z=k.Q.clone().multiply(R[b].clone().invert()), s=V(z.x,z.y,z.z).dot(l); let ac=2*Math.atan2(s,z.w); if(ac>Math.PI) ac-=2*Math.PI; if(ac<-Math.PI) ac+=2*Math.PI; R[b].premultiply(new T3.Quaternion().setFromAxisAngle(l,ac*.62)); }   // ön kol, elin dönüşünü paylaşır
+    R[a].copy(cev(u0,n0,u,n)); P[b].copy(E); R[b].copy(cev(l0,n0,l,n)); { const z=k.Q.clone().multiply(R[b].clone().invert()), s=V(z.x,z.y,z.z).dot(l); let ac=2*Math.atan2(s,z.w); if(ac>Math.PI) ac-=2*Math.PI; if(ac<-Math.PI) ac+=2*Math.PI; R[b].premultiply(new T3.Quaternion().setFromAxisAngle(l,ac*AY.bt)); } k.lv=l;   // ön kol, elin dönüşünü paylaşır
     P[c].copy(W); }
   // baş: sıradaki oyuncunun eline, kendi taşlarına, konuşurken sana bakar
   if(p){ const kim=O.active?O.turn:0, is=G.kol.find(k=>k.p&&k.s&&k.p!==p), kn=kl.find(k=>k.s&&k.tur!=='cay'); if(!q.hdf||now>q.bakT){ q.bakT=now+1400+Math.random()*3200; const z=Math.random(); q.hdf= z<.52 ? yerel(p,[Math.random()*3-1.5,.7,.4]) : z<.72 ? V(0,.1,0) : z<.88 ? V(0,3.6,9) : yerel([0,2,3,1][p],[0,3.2,3]); }
@@ -1260,7 +1267,7 @@ CV.addEventListener('pointerdown',e=>{
     const kn=istNokta(ry); let i=-1; if(b && b.k.yer[0]==='ist') i=b.k.yer[1]; else if(istIc(kn) && kn.s>-.05) i=slotBul(kn);
     if(i>=0 && O.rack[i]){ O.drag={idx:i,x:e.clientX,y:e.clientY,fl:null,id:e.pointerId,k:tasKayit(O.rack[i])}; return; }
     if(istIc(kn) && kn.s>-.05) return; }
-  const m=masaNokta(ry), ik=e.button===0 && !b && ikramSec(ry); if(ik){ if(ik.cerez) cerezYe(0); else cayIc(ik.cay); return; }
+  const m=masaNokta(ry), ik=e.button===0 && !b && ikramSec(ry); if(ik){ if(ik.cerez) cerezYe(0,ik.kb); else cayIc(ik.cay); return; }
   if(e.button===0 && !istIc(istNokta(ry))){
     if((b && b.k.yer[0]==='yig') || (!O.stock.length && m && Math.hypot(m.x-YIGIN[0],m.z-YIGIN[1])<.6)){ oHumanDraw(); return; }
     if((b && b.k.yer[0]==='at' && b.k.yer[1]===3) || (m && O.disc[3].length && Math.hypot(m.x-ATIK[3][0],m.z-ATIK[3][1])<.5)){ if(oMine()&&O.phase==='draw') oHumanTake(); return; } }
