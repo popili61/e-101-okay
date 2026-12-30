@@ -1041,7 +1041,7 @@ function kisiKare(now){
       else { k.don=0; k.yan=false; k.tur=s.tur; if(s.grup) k.pos.lerp(P,1-Math.exp(-dt*22)); else k.pos.copy(P); } k.tut=now>=s.t0-160; har=true; }
     else { k.tut=false; if(k.ac){ har=true; geri(k,now,bos); } else { k.pos.copy(bos); k.tur='rahat'; k.yan=false; } } }
   for(const k of G.kol){ if(k.p&&k.po){ const u=k.pos.distanceTo(k.po), mx=AY.vm*dt; if(u>mx) k.pos.lerpVectors(k.po,k.pos,mx/u); } k.po=k.pos.clone(); }   // el hiçbir karede insan elinden hızlı gitmez
-  G.kisi.forEach(q=>{ govdeCoz(q,now,dt); }); if(G.kisi[0].kendi){ const a=(G.kol[0].ac||G.kol[1].ac)&&G.uzk<.4; G.kisi[0].kendi.forEach(e=>e.visible=a); }
+  G.kisi.forEach(q=>{ try{ govdeCoz(q,now,dt); }catch(e){ if(!G.kHata){ G.kHata=1; console.error(e); } } }); if(G.kisi[0].kendi){ const a=(G.kol[0].ac||G.kol[1].ac)&&G.uzk<.4; G.kisi[0].kendi.forEach(e=>e.visible=a); }
   return har; }
 function geri(k,now,bos){ if(!k.don){ k.don=now; k.gd=k.pos.clone(); k.sis=null; k.gara=k.p&&bos.y<-.3&&k.gd.y>-.3?araNokta(k):null; const B2=k.gara||bos; k.gs=Math.min(k.gara?1300:950,420+(k.gd.distanceTo(B2)+(k.gara?B2.distanceTo(bos):0))*75); k.gyol=yolPlan(k.gd,B2,.55,k.gd.y>2?.1:.5); } const x=(now-k.don-(k.p?120:0))/k.gs; if(x<=0){ k.tur=k.p?'rahat':k.tur; return; } if(x>=1){ k.ac=false; k.don=0; k.pos.copy(bos); return; } k.yan=!!k.gara&&x>.34; if(k.gara){ const e1=enaz(Math.min(1,x/.60)), e2=enaz(Math.max(0,(x-.61)/.39)); k.pos.lerpVectors(k.gd,k.gara,e1); k.pos.y+=yolY(k.gyol,e1); k.pos.addScaledVector(bos.clone().sub(k.gara),e2); } else { const e=enaz(x); k.pos.lerpVectors(k.gd,bos,e); k.pos.y+=yolY(k.gyol,e); } if(x>.16) k.tur='rahat'; }
 function bilekAci(k,f,av){ // ön kola göre bilek: [geriye bükülme(+)/öne(-), serçe parmağa(+)/başparmağa(-) yatma]
@@ -1134,6 +1134,7 @@ setInterval(()=>{ // sıra sendeyken bekletirsen söylenir
   if(!SZ.sira || SZ.el!==O.round){ SZ.sira=n; SZ.uy=0; SZ.el=O.round; } if(O.drag) SZ.sira+=700;   // taş dizerken biraz sabırlı
   const g=(n-SZ.sira)/1000, ilk=O.log.length===0&&!O.disc[0].length?14:0; if(SZ.uy<3 && g>ilk+[16,31,50][SZ.uy]){ if(sozSoyle(['hadi','yavas','cabuk'][(SZ.uy+(SZ.kay||0))%3],0,9000)){ SZ.uy++; if(SZ.uy===3) SZ.kay=((SZ.kay||0)+1)%3; } }
 },1000);
+{ const e=document.createElement('div'); e.id='surum'; e.textContent='sürüm 30.12.2026 22:45'; e.style.cssText='position:fixed;right:8px;bottom:2px;font:10px system-ui,sans-serif;color:#fff;opacity:.45;pointer-events:none;z-index:99'; document.body.appendChild(e); }
 /* ---- taşların yerleri ---- */
 const _q=()=>new T3.Quaternion(), _m=()=>new T3.Matrix4();
 function istYer(p,x,alt,dn){ // ıstaka üstünde yer; alt: 0 üst sıra, 1 alt sıra
